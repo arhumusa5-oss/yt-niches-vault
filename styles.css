@@ -385,21 +385,27 @@ select:-webkit-autofill {
 
 .icon-square-btn {
   width: 40px;
+  height: 40px;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-input);
-  background: var(--yellow-bg);
-  border: 1px solid var(--yellow-border);
-  color: var(--yellow);
-  font-size: 18px;
-  font-weight: 700;
+  background: linear-gradient(135deg, #fff04d 0%, #ffe600 60%, #e0ca00 100%);
+  border: none;
+  color: #000000;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
   cursor: pointer;
+  box-shadow: 0 6px 18px -4px rgba(255, 230, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
   transition: all 0.16s ease;
 }
 
 .icon-square-btn:hover {
-  background: var(--yellow);
-  color: #000000;
-  box-shadow: 0 0 18px var(--yellow-glow);
+  background: linear-gradient(135deg, #fff680 0%, #ffe600 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px -4px rgba(255, 230, 0, 0.5);
 }
 
 .icon-square-btn:active { transform: scale(0.94); }
