@@ -445,7 +445,7 @@ function renderCards() {
 
 function updateTopbarIndicators() {
   const dot = document.getElementById('apiDot');
-  dot.classList.toggle('connected', Boolean(state.apiKey));
+  dot.classList.toggle('connected', IS_HTTP || Boolean(state.apiKey));
 
   const soundBtn = document.getElementById('btnSoundToggle');
   const soundLabel = document.getElementById('soundLabel');
