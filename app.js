@@ -519,9 +519,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('inputDate').value = formatTodayDate();
   renderAll();
 
+  // Enter key submits the niche form (Shift+Enter adds newline in Notes)
+  const nicheFormEl = document.getElementById('nicheForm');
+  nicheFormEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+        e.preventDefault();
+        nicheFormEl.requestSubmit();
+      }
+    }
+  });
+
   // Save new niche
-  document.getElementById('nicheForm').addEventListener('submit', e => {
+  nicheFormEl.addEventListener('submit', e => {
     e.preventDefault();
+    if (!document.getElementById('inputCategory').value) {
+      showToast('Create a category first (+)');
+      openModal('modalCategory');
+      return;
+    }
     playSound('success');
 
     const langSel = document.getElementById('inputLanguage').value;
