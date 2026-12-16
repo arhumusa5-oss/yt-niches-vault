@@ -1,0 +1,9 @@
+{
+  "name": "yt-niches-vault",
+  "version": "1.0.0",
+  "description": "YT Tools Store — Niches To Work On Vault with YouTube Channel Stats Auto-Fetch",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

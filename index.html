@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Niches To Work On — YT Tools Store Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="breadcrumb-pill">
+        <span class="brand-spark">✦</span>
+        <span class="brand-parent">YT Tools Store</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-current">Niches Vault</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnApiSettings" class="pill-btn" title="Configure YouTube Auto-Fetch API">
+          <span class="dot-indicator" id="apiDot"></span>
+          <span>Auto-Fetch API</span>
+        </button>
+        <button id="btnExportCsv" class="pill-btn" title="Export to CSV (Google Sheets)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export CSV</span>
+        </button>
+        <button id="btnSoundToggle" class="pill-btn pill-btn-gold active" title="Toggle UI Sound Effects">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="soundLabel">Sound ON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & KPI Stats -->
+    <section class="hero-section">
+      <div class="hero-left">
+        <div class="hero-badge">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>NICHE RESEARCH &amp; CHANNEL VAULT</span>
+        </div>
+        <h1 class="hero-title">Niches To Work On</h1>
+        <p class="hero-subtitle">Save YouTube niche links, organize separate categories, track channel metrics, and keep research notes in one place.</p>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-value" id="statTotal">0</span>
+          <span class="kpi-label">TOTAL</span>
+        </div>
+        <div class="kpi-card kpi-gold">
+          <span class="kpi-value" id="statCategories">0</span>
+          <span class="kpi-label">CATEGORIES</span>
+        </div>
+        <div class="kpi-card kpi-green">
+          <span class="kpi-value" id="statPinned">0</span>
+          <span class="kpi-label">PINNED</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add Niche Form Card -->
+    <section class="form-card">
+      <form id="nicheForm">
+        <div class="form-row-3">
+          <div class="field-group">
+            <label for="inputLink">YOUTUBE CHANNEL / VIDEO LINK <span class="req">*</span></label>
+            <div class="input-with-btn">
+              <input type="url" id="inputLink" placeholder="https://www.youtube.com/@channel or video URL..." required />
+              <button type="button" id="btnFetchPreview" class="fetch-inline-btn" title="Auto-fetch channel stats (requires API key)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Fetch</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="inputCategory">CATEGORY <span class="req">*</span></label>
+            <div class="input-with-btn">
+              <select id="inputCategory" required></select>
+              <button type="button" id="btnQuickNewCat" class="icon-square-btn" title="Create New Category">+</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="inputLanguage">LANGUAGE</label>
+            <input type="text" id="inputLanguage" list="languageSuggestions" placeholder="e.g. Eng, Spanish, Urdu..." value="Eng" />
+            <datalist id="languageSuggestions">
+              <option value="Eng"></option>
+              <option value="Spanish"></option>
+              <option value="Eng to Spanish"></option>
+              <option value="Urdu / Hindi"></option>
+              <option value="Arabic"></option>
+              <option value="Portuguese"></option>
+              <option value="French"></option>
+              <option value="German"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="inputTitle">CHANNEL / NICHE TITLE (OPTIONAL)</label>
+            <input type="text" id="inputTitle" placeholder="Auto-filled on Fetch or type custom title..." />
+          </div>
+          <div class="field-group">
+            <label for="inputDate">ADDED DATE (AUTO-SET)</label>
+            <input type="text" id="inputDate" readonly />
+          </div>
+        </div>
+
+        <!-- Optional / Auto-fetched Channel Metrics Preview -->
+        <div class="metrics-inputs-row">
+          <div class="field-group">
+            <label for="inputSubs">SUBSCRIBERS (AUTO / MANUAL)</label>
+            <input type="text" id="inputSubs" placeholder="e.g. 245K" />
+          </div>
+          <div class="field-group">
+            <label for="inputVideos">TOTAL VIDEOS</label>
+            <input type="text" id="inputVideos" placeholder="e.g. 142" />
+          </div>
+          <div class="field-group">
+            <label for="inputCreated">CHANNEL CREATED DATE</label>
+            <input type="text" id="inputCreated" placeholder="e.g. 14 Mar 2021" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="inputNotes">NOTES / RESEARCH DETAILS</label>
+          <textarea id="inputNotes" rows="2" placeholder="Write niche notes (e.g. eng to spanish dubbing, high RPM, faceless AI format, competitor ideas...)"></textarea>
+        </div>
+
+        <div class="form-footer">
+          <span class="form-hint" id="fetchStatusHint">Date is set automatically. Paste any YouTube link and click Fetch to auto-load channel stats.</span>
+          <button type="submit" class="btn-save">
+            <span>+ Save Niche</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Filter Pills & Search -->
+    <section class="toolbar">
+      <div class="filter-pills" id="categoryPills">
+        <!-- Dynamically rendered pills -->
+      </div>
+
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="Search niches, links, language, or notes..." />
+      </div>
+    </section>
+
+    <!-- Active Category View Header (shown when a specific category is selected) -->
+    <div id="categoryBanner" class="category-banner hidden">
+      <div class="category-banner-left">
+        <span class="cat-dot" id="bannerDot"></span>
+        <span id="bannerTitle">Category</span>
+        <span class="banner-count" id="bannerCount">0 items</span>
+      </div>
+      <div class="category-banner-actions">
+        <button id="btnAddToThisCat" class="mini-pill-btn">+ Add to this Category</button>
+        <button id="btnDeleteCategory" class="mini-pill-btn danger-pill hidden">Delete Category</button>
+      </div>
+    </div>
+
+    <!-- Niches Cards Grid -->
+    <section id="nichesGrid" class="cards-grid">
+      <!-- Dynamically rendered cards -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon">✦</div>
+      <h3>No niches found</h3>
+      <p>Add a YouTube link above or switch your category/search filter.</p>
+    </div>
+  </main>
+
+  <!-- Modal: Create New Category -->
+  <div id="modalCategory" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Create New Category</h3>
+        <button class="modal-close" data-close="modalCategory">&times;</button>
+      </div>
+      <form id="categoryForm">
+        <div class="field-group">
+          <label for="newCatName">CATEGORY NAME *</label>
+          <input type="text" id="newCatName" placeholder="e.g. AI History, Luxury Tech, Japan Invention..." required />
+        </div>
+        <div class="field-group" style="margin-top: 14px;">
+          <label>BADGE COLOR</label>
+          <div class="color-picker-row" id="colorPickerRow">
+            <button type="button" class="color-swatch selected" data-color="gold" style="--swatch:#eab308"></button>
+            <button type="button" class="color-swatch" data-color="cyan" style="--swatch:#38bdf8"></button>
+            <button type="button" class="color-swatch" data-color="emerald" style="--swatch:#22c55e"></button>
+            <button type="button" class="color-swatch" data-color="purple" style="--swatch:#a855f7"></button>
+            <button type="button" class="color-swatch" data-color="rose" style="--swatch:#f43f5e"></button>
+            <button type="button" class="color-swatch" data-color="orange" style="--swatch:#f97316"></button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="pill-btn" data-close="modalCategory">Cancel</button>
+          <button type="submit" class="btn-save">Create Category</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Niche -->
+  <div id="modalEdit" class="modal-backdrop hidden">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h3>Edit Niche Note</h3>
+        <button class="modal-close" data-close="modalEdit">&times;</button>
+      </div>
+      <form id="editForm">
+        <input type="hidden" id="editId" />
+        <div class="form-row-2">
+          <div class="field-group">
+            <label for="editLink">YOUTUBE LINK *</label>
+            <input type="url" id="editLink" required />
+          </div>
+          <div class="field-group">
+            <label for="editTitle">CHANNEL / NICHE TITLE</label>
+            <input type="text" id="editTitle" />
+          </div>
+        </div>
+        <div class="form-row-2" style="margin-top:12px;">
+          <div class="field-group">
+            <label for="editCategory">CATEGORY</label>
+            <select id="editCategory" required></select>
+          </div>
+          <div class="field-group">
+            <label for="editLanguage">LANGUAGE</label>
+            <input type="text" id="editLanguage" />
+          </div>
+        </div>
+        <div class="metrics-inputs-row" style="margin-top:12px;">
+          <div class="field-group">
+            <label for="editSubs">SUBSCRIBERS</label>
+            <input type="text" id="editSubs" placeholder="e.g. 245K" />
+          </div>
+          <div class="field-group">
+            <label for="editVideos">TOTAL VIDEOS</label>
+            <input type="text" id="editVideos" placeholder="e.g. 142" />
+          </div>
+          <div class="field-group">
+            <label for="editCreated">CHANNEL CREATED</label>
+            <input type="text" id="editCreated" placeholder="e.g. 14 Mar 2021" />
+          </div>
+        </div>
+        <div class="field-group" style="margin-top:12px;">
+          <label for="editNotes">NOTES</label>
+          <textarea id="editNotes" rows="3"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="pill-btn" data-close="modalEdit">Cancel</button>
+          <button type="submit" class="btn-save">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: YouTube Auto-Fetch API Settings -->
+  <div id="modalApi" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Auto-Fetch Channel Stats</h3>
+        <button class="modal-close" data-close="modalApi">&times;</button>
+      </div>
+      <form id="apiForm">
+        <p class="modal-desc">
+          Paste a free <strong>YouTube Data API v3</strong> key to auto-fetch <em>Subscribers</em>, <em>Total Videos</em>, and <em>Channel Creation Date</em> when you paste any YouTube link. Stored locally in your browser.
+        </p>
+        <div class="field-group">
+          <label for="apiKeyInput">YOUTUBE DATA API V3 KEY</label>
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnClearApi" class="pill-btn danger-pill">Clear Key</button>
+          <button type="submit" class="btn-save">Save Key</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
