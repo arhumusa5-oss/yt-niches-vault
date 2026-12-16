@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Niches To Work On — YT Tools Store Vault</title>
+  <title>Niches To Work On — Niches Vault</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -17,13 +17,11 @@
     <div class="topbar-inner">
       <div class="breadcrumb-pill">
         <span class="brand-spark">✦</span>
-        <span class="brand-parent">YT Tools Store</span>
-        <span class="brand-sep">/</span>
         <span class="brand-current">Niches Vault</span>
       </div>
 
       <div class="topbar-actions">
-        <button id="btnApiSettings" class="pill-btn" title="Auto-Fetch is built-in (optional API key settings)">
+        <button id="btnApiSettings" class="pill-btn" title="Auto-Fetch is active (optional API key settings)">
           <span class="dot-indicator connected" id="apiDot"></span>
           <span>Auto-Fetch Active</span>
         </button>
@@ -31,7 +29,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Export CSV</span>
         </button>
-        <button id="btnSoundToggle" class="pill-btn pill-btn-gold active" title="Toggle UI Sound Effects">
+        <button id="btnSoundToggle" class="pill-btn pill-btn-yellow active" title="Toggle UI Sound Effects">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <span id="soundLabel">Sound ON</span>
         </button>
@@ -56,7 +54,7 @@
           <span class="kpi-value" id="statTotal">0</span>
           <span class="kpi-label">TOTAL</span>
         </div>
-        <div class="kpi-card kpi-gold">
+        <div class="kpi-card kpi-yellow">
           <span class="kpi-value" id="statCategories">0</span>
           <span class="kpi-label">CATEGORIES</span>
         </div>
@@ -75,7 +73,7 @@
             <label for="inputLink">YOUTUBE CHANNEL / VIDEO LINK <span class="req">*</span></label>
             <div class="input-with-btn">
               <input type="url" id="inputLink" placeholder="https://www.youtube.com/@channel or video URL..." required />
-              <button type="button" id="btnFetchPreview" class="fetch-inline-btn" title="Auto-fetch channel stats (requires API key)">
+              <button type="button" id="btnFetchPreview" class="fetch-inline-btn" title="Auto-fetch channel stats">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                 <span>Fetch</span>
               </button>
@@ -117,7 +115,6 @@
           </div>
         </div>
 
-        <!-- Optional / Auto-fetched Channel Metrics Preview -->
         <div class="metrics-inputs-row">
           <div class="field-group">
             <label for="inputSubs">SUBSCRIBERS (AUTO / MANUAL)</label>
@@ -149,9 +146,7 @@
 
     <!-- Filter Pills & Search -->
     <section class="toolbar">
-      <div class="filter-pills" id="categoryPills">
-        <!-- Dynamically rendered pills -->
-      </div>
+      <div class="filter-pills" id="categoryPills"></div>
 
       <div class="search-box">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -159,7 +154,7 @@
       </div>
     </section>
 
-    <!-- Active Category View Header (shown when a specific category is selected) -->
+    <!-- Active Category View Header -->
     <div id="categoryBanner" class="category-banner hidden">
       <div class="category-banner-left">
         <span class="cat-dot" id="bannerDot"></span>
@@ -173,15 +168,13 @@
     </div>
 
     <!-- Niches Cards Grid -->
-    <section id="nichesGrid" class="cards-grid">
-      <!-- Dynamically rendered cards -->
-    </section>
+    <section id="nichesGrid" class="cards-grid"></section>
 
     <!-- Empty State -->
     <div id="emptyState" class="empty-state hidden">
       <div class="empty-icon">✦</div>
       <h3>No niches found</h3>
-      <p>Add a YouTube link above or switch your category/search filter.</p>
+      <p>Create a category with <strong>+</strong> and add your first YouTube niche above.</p>
     </div>
   </main>
 
@@ -200,9 +193,9 @@
         <div class="field-group" style="margin-top: 14px;">
           <label>BADGE COLOR</label>
           <div class="color-picker-row" id="colorPickerRow">
-            <button type="button" class="color-swatch selected" data-color="gold" style="--swatch:#eab308"></button>
+            <button type="button" class="color-swatch selected" data-color="yellow" style="--swatch:#ffe600"></button>
             <button type="button" class="color-swatch" data-color="cyan" style="--swatch:#38bdf8"></button>
-            <button type="button" class="color-swatch" data-color="emerald" style="--swatch:#22c55e"></button>
+            <button type="button" class="color-swatch" data-color="emerald" style="--swatch:#10b981"></button>
             <button type="button" class="color-swatch" data-color="purple" style="--swatch:#a855f7"></button>
             <button type="button" class="color-swatch" data-color="rose" style="--swatch:#f43f5e"></button>
             <button type="button" class="color-swatch" data-color="orange" style="--swatch:#f97316"></button>
@@ -271,26 +264,46 @@
     </div>
   </div>
 
-  <!-- Modal: YouTube Auto-Fetch API Settings -->
+  <!-- Modal: Optional API Settings -->
   <div id="modalApi" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>Auto-Fetch Channel Stats</h3>
+        <h3>Auto-Fetch Settings</h3>
         <button class="modal-close" data-close="modalApi">&times;</button>
       </div>
       <form id="apiForm">
         <p class="modal-desc">
-          Paste a free <strong>YouTube Data API v3</strong> key to auto-fetch <em>Subscribers</em>, <em>Total Videos</em>, and <em>Channel Creation Date</em> when you paste any YouTube link. Stored locally in your browser.
+          Built-in <strong>Auto-Fetch</strong> is already active! Optionally paste a YouTube Data API v3 key below if you want to use your own quota.
         </p>
         <div class="field-group">
-          <label for="apiKeyInput">YOUTUBE DATA API V3 KEY</label>
+          <label for="apiKeyInput">OPTIONAL YOUTUBE DATA API V3 KEY</label>
           <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
         </div>
         <div class="modal-footer">
           <button type="button" id="btnClearApi" class="pill-btn danger-pill">Clear Key</button>
-          <button type="submit" class="btn-save">Save Key</button>
+          <button type="submit" class="btn-save">Save</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Creator Core Glass Confirm Delete Popup -->
+  <div id="modalConfirm" class="modal-backdrop hidden">
+    <div class="modal-box confirm-box">
+      <div class="confirm-body">
+        <div class="confirm-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <div class="confirm-text">
+          <span class="confirm-brand">NICHES VAULT</span>
+          <h3 id="confirmTitle">Confirm Delete</h3>
+          <p id="confirmMessage">Are you sure you want to delete this item?</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnConfirmCancel" class="pill-btn">Cancel</button>
+        <button type="button" id="btnConfirmYes" class="btn-danger-solid">Yes, Delete</button>
+      </div>
     </div>
   </div>
 

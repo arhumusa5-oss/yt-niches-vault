@@ -15,7 +15,7 @@ let state = {
   niches: [],
   activeFilter: 'all', // 'all' | 'pinned' | 'done' | categoryId
   searchQuery: '',
-  selectedNewCatColor: 'gold',
+  selectedNewCatColor: 'yellow',
   soundOn: true,
   apiKey: ''
 };
@@ -46,23 +46,95 @@ function formatChannelCreatedDate(isoStr) {
   return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-function playClickSound(freq = 540) {
+let sharedAudioCtx = null;
+
+function playSound(type = 'click') {
   if (!state.soundOn) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    gain.gain.setValueAtTime(0.035, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    const now = sharedAudioCtx.currentTime;
+    const osc = sharedAudioCtx.createOscillator();
+    const gain = sharedAudioCtx.createGain();
     osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.065);
+    gain.connect(sharedAudioCtx.destination);
+
+    if (type === 'tab') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === 'success') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.setValueAtTime(880, now + 0.07);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    } else if (type === 'delete') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.09);
+      gain.gain.setValueAtTime(0.04, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    }
   } catch {
     // Ignore audio context restrictions
   }
+}
+
+function confirmDelete(title, message) {
+  return new Promise(resolve => {
+    playSound('click');
+    const modal = document.getElementById('modalConfirm');
+    document.getElementById('confirmTitle').textContent = title || 'Confirm Delete';
+    document.getElementById('confirmMessage').textContent = message;
+    modal.classList.remove('hidden');
+
+    const btnYes = document.getElementById('btnConfirmYes');
+    const btnCancel = document.getElementById('btnConfirmCancel');
+
+    const cleanup = result => {
+      modal.classList.add('hidden');
+      btnYes.removeEventListener('click', onYes);
+      btnCancel.removeEventListener('click', onCancel);
+      modal.removeEventListener('click', onBackdrop);
+      resolve(result);
+    };
+
+    const onYes = () => {
+      playSound('delete');
+      cleanup(true);
+    };
+    const onCancel = () => {
+      playSound('click');
+      cleanup(false);
+    };
+    const onBackdrop = e => {
+      if (e.target === modal) onCancel();
+    };
+
+    btnYes.addEventListener('click', onYes);
+    btnCancel.addEventListener('click', onCancel);
+    modal.addEventListener('click', onBackdrop);
+  });
 }
 
 let toastTimer;
@@ -117,7 +189,7 @@ async function loadState() {
 }
 
 function getCategoryById(id) {
-  return state.categories.find(c => c.id === id) || { id: 'uncategorized', name: 'General', color: 'gold' };
+  return state.categories.find(c => c.id === id) || { id: 'uncategorized', name: 'General', color: 'yellow' };
 }
 
 function shortenUrl(url) {
@@ -272,14 +344,14 @@ function renderFilterPills() {
 
   container.querySelectorAll('.filter-pill[data-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
-      playClickSound(600);
+      playSound('tab');
       state.activeFilter = btn.dataset.filter;
       renderAll();
     });
   });
 
   document.getElementById('pillCreateCat').addEventListener('click', () => {
-    playClickSound(640);
+    playSound('click');
     openModal('modalCategory');
   });
 }
@@ -296,7 +368,7 @@ function renderCategoryBanner(filteredCount) {
   document.getElementById('bannerTitle').textContent = cat.name;
   document.getElementById('bannerCount').textContent = `${filteredCount} niche${filteredCount === 1 ? '' : 's'}`;
   const dot = document.getElementById('bannerDot');
-  dot.style.background = `var(--${cat.color || 'gold'})`;
+  dot.style.background = `var(--${cat.color || 'yellow'})`;
 
   const delBtn = document.getElementById('btnDeleteCategory');
   if (state.categories.length > 1) {
@@ -341,11 +413,11 @@ function renderCards() {
 
   empty.classList.add('hidden');
   grid.innerHTML = list
-    .map(niche => {
+    .map((niche, idx) => {
       const cat = getCategoryById(niche.categoryId);
-      const themeClass = `theme-${cat.color || 'gold'}`;
+      const themeClass = `theme-${cat.color || 'yellow'}`;
       return `
-      <article class="niche-card ${themeClass} ${niche.done ? 'is-done' : ''}" data-id="${escapeHtml(niche.id)}">
+      <article class="niche-card ${themeClass} ${niche.done ? 'is-done' : ''}" data-id="${escapeHtml(niche.id)}" style="animation-delay: ${Math.min(idx * 35, 280)}ms">
         <div class="card-top">
           <div class="card-badges">
             <span class="cat-badge ${themeClass}">${escapeHtml(cat.name)}</span>
@@ -450,7 +522,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Save new niche
   document.getElementById('nicheForm').addEventListener('submit', e => {
     e.preventDefault();
-    playClickSound(680);
+    playSound('success');
 
     const newNiche = {
       id: 'niche-' + Date.now(),
@@ -498,7 +570,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('inputSubs').value = stats.subs;
       document.getElementById('inputVideos').value = stats.videos;
       document.getElementById('inputCreated').value = stats.created;
-      playClickSound(740);
+      playSound('success');
       showToast(`Fetched stats for ${stats.title}`);
     } catch (err) {
       showToast(err.message);
@@ -526,27 +598,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     const action = btn.dataset.action;
 
     if (action === 'pin') {
-      playClickSound(620);
+      playSound('click');
       niche.pinned = !niche.pinned;
       saveState();
       renderAll();
     } else if (action === 'done') {
-      playClickSound(520);
+      playSound(niche.done ? 'click' : 'success');
       niche.done = !niche.done;
       saveState();
       renderAll();
     } else if (action === 'copy') {
-      playClickSound(660);
+      playSound('click');
       navigator.clipboard.writeText(niche.link);
       showToast('Link copied to clipboard');
     } else if (action === 'delete') {
-      playClickSound(340);
+      const label = niche.title || shortenUrl(niche.link);
+      const ok = await confirmDelete('Delete Niche?', `Remove "${label}" from your Niches Vault? This cannot be undone.`);
+      if (!ok) return;
       state.niches = state.niches.filter(n => n.id !== id);
       saveState();
       renderAll();
       showToast('Niche deleted');
     } else if (action === 'edit') {
-      playClickSound(580);
+      playSound('click');
       document.getElementById('editId').value = niche.id;
       document.getElementById('editLink').value = niche.link;
       document.getElementById('editTitle').value = niche.title || '';
@@ -566,11 +640,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         niche.created = stats.created;
         saveState();
         renderAll();
-        playClickSound(740);
+        playSound('success');
         showToast(`Updated stats for ${stats.title}`);
       } catch (err) {
         showToast(err.message);
-        if (!state.apiKey) openModal('modalApi');
       }
     }
   });
@@ -594,13 +667,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     saveState();
     closeModal('modalEdit');
     renderAll();
-    playClickSound(680);
+    playSound('success');
     showToast('Changes saved');
   });
 
   // Quick New Category button
   document.getElementById('btnQuickNewCat').addEventListener('click', () => {
-    playClickSound(620);
+    playSound('click');
     openModal('modalCategory');
   });
 
@@ -631,7 +704,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('inputCategory').value = newCat.id;
     e.target.reset();
     closeModal('modalCategory');
-    playClickSound(720);
+    playSound('success');
     showToast(`Category "${name}" created!`);
   });
 
@@ -643,12 +716,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Delete Category
-  document.getElementById('btnDeleteCategory').addEventListener('click', () => {
+  document.getElementById('btnDeleteCategory').addEventListener('click', async () => {
     const catId = state.activeFilter;
     const cat = getCategoryById(catId);
     const hasItems = state.niches.some(n => n.categoryId === catId);
     const fallback = state.categories.find(c => c.id !== catId);
     if (!fallback) return;
+
+    const ok = await confirmDelete(
+      'Delete Category?',
+      hasItems
+        ? `Delete "${cat.name}"? Its niches will be moved to "${fallback.name}".`
+        : `Delete empty category "${cat.name}"?`
+    );
+    if (!ok) return;
 
     if (hasItems) {
       state.niches.forEach(n => {
@@ -659,7 +740,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.activeFilter = 'all';
     saveState();
     renderAll();
-    showToast(`Deleted "${cat.name}" (items moved to ${fallback.name})`);
+    showToast(`Deleted "${cat.name}"`);
   });
 
   // API Settings Modal
@@ -691,7 +772,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.soundOn = !state.soundOn;
     localStorage.setItem(STORAGE_KEYS.SOUND, String(state.soundOn));
     updateTopbarIndicators();
-    if (state.soundOn) playClickSound(660);
+    if (state.soundOn) playSound('click');
   });
 
   // Export CSV (Google Sheets compatible)
