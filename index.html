@@ -90,17 +90,18 @@
 
           <div class="field-group">
             <label for="inputLanguage">LANGUAGE</label>
-            <input type="text" id="inputLanguage" list="languageSuggestions" placeholder="e.g. Eng, Spanish, Urdu..." value="Eng" />
-            <datalist id="languageSuggestions">
-              <option value="Eng"></option>
-              <option value="Spanish"></option>
-              <option value="Eng to Spanish"></option>
-              <option value="Urdu / Hindi"></option>
-              <option value="Arabic"></option>
-              <option value="Portuguese"></option>
-              <option value="French"></option>
-              <option value="German"></option>
-            </datalist>
+            <select id="inputLanguage">
+              <option value="Eng" selected>Eng</option>
+              <option value="Eng to Spanish">Eng to Spanish</option>
+              <option value="Spanish">Spanish</option>
+              <option value="Urdu / Hindi">Urdu / Hindi</option>
+              <option value="Arabic">Arabic</option>
+              <option value="Portuguese">Portuguese</option>
+              <option value="French">French</option>
+              <option value="German">German</option>
+              <option value="__custom__">Custom...</option>
+            </select>
+            <input type="text" id="inputLanguageCustom" class="hidden" placeholder="Type custom language..." style="margin-top: 6px;" />
           </div>
         </div>
 

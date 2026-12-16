@@ -524,11 +524,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     e.preventDefault();
     playSound('success');
 
+    const langSel = document.getElementById('inputLanguage').value;
+    const langCustom = document.getElementById('inputLanguageCustom').value.trim();
+    const resolvedLang = langSel === '__custom__' ? (langCustom || 'Eng') : (langSel || 'Eng');
+
     const newNiche = {
       id: 'niche-' + Date.now(),
       link: document.getElementById('inputLink').value.trim(),
       categoryId: document.getElementById('inputCategory').value,
-      language: document.getElementById('inputLanguage').value.trim() || 'Eng',
+      language: resolvedLang,
       title: document.getElementById('inputTitle').value.trim(),
       addedDate: formatTodayDate(),
       subs: document.getElementById('inputSubs').value.trim() || '--',
@@ -547,10 +551,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     e.target.reset();
     document.getElementById('inputCategory').value = activeCat;
     document.getElementById('inputLanguage').value = 'Eng';
+    document.getElementById('inputLanguageCustom').classList.add('hidden');
     document.getElementById('inputDate').value = formatTodayDate();
 
     renderAll();
     showToast('Niche saved to vault!');
+  });
+
+  // Custom language toggle
+  document.getElementById('inputLanguage').addEventListener('change', e => {
+    const customInput = document.getElementById('inputLanguageCustom');
+    if (e.target.value === '__custom__') {
+      customInput.classList.remove('hidden');
+      customInput.focus();
+    } else {
+      customInput.classList.add('hidden');
+    }
   });
 
   // Auto-fetch preview in form
