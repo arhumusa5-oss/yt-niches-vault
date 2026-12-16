@@ -7,41 +7,8 @@ const ROOT_DIR = __dirname;
 const DATA_FILE = path.join(ROOT_DIR, 'data.json');
 
 const DEFAULT_DATA = {
-  categories: [
-    { id: 'cat-japan-invention', name: 'Japan Invention', color: 'gold' },
-    { id: 'cat-elon-space', name: 'Elon Musk / Space', color: 'cyan' },
-    { id: 'cat-ai-tech', name: 'AI & Future Tech', color: 'emerald' }
-  ],
-  niches: [
-    {
-      id: 'niche-seed-1',
-      link: 'https://www.youtube.com/@JapanInventionLab',
-      title: 'Japan Invention Niche',
-      categoryId: 'cat-japan-invention',
-      language: 'Eng',
-      notes: 'eng to spanish — high retention visual inventions & gadgets',
-      addedDate: '16 - Dec - 26',
-      subs: '--',
-      videos: '--',
-      created: '--',
-      pinned: true,
-      done: false
-    },
-    {
-      id: 'niche-seed-2',
-      link: 'https://www.youtube.com/@SpaceXTech',
-      title: 'Elon Musk & Space Updates',
-      categoryId: 'cat-elon-space',
-      language: 'Eng',
-      notes: 'eng to spanish — space engineering & Elon Musk news',
-      addedDate: '16 - Dec - 26',
-      subs: '--',
-      videos: '--',
-      created: '--',
-      pinned: false,
-      done: false
-    }
-  ]
+  categories: [],
+  niches: []
 };
 
 function readData() {

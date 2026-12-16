@@ -1,47 +1,14 @@
 // YT Tools Store — Niches Vault App
 const STORAGE_KEYS = {
-  NICHES: 'yt_vault_niches_v1',
-  CATEGORIES: 'yt_vault_categories_v1',
+  NICHES: 'yt_vault_niches_v2',
+  CATEGORIES: 'yt_vault_categories_v2',
   API_KEY: 'yt_vault_yt_api_key',
   SOUND: 'yt_vault_sound_on'
 };
 
-const DEFAULT_CATEGORIES = [
-  { id: 'cat-japan-invention', name: 'Japan Invention', color: 'gold' },
-  { id: 'cat-elon-space', name: 'Elon Musk / Space', color: 'cyan' },
-  { id: 'cat-ai-tech', name: 'AI & Future Tech', color: 'emerald' }
-];
+const DEFAULT_CATEGORIES = [];
 
-const DEFAULT_NICHES = [
-  {
-    id: 'niche-seed-1',
-    link: 'https://www.youtube.com/@JapanInventionLab',
-    title: 'Japan Invention Niche',
-    categoryId: 'cat-japan-invention',
-    language: 'Eng',
-    notes: 'eng to spanish — high retention visual inventions & gadgets',
-    addedDate: '16 - Dec - 26',
-    subs: '--',
-    videos: '--',
-    created: '--',
-    pinned: true,
-    done: false
-  },
-  {
-    id: 'niche-seed-2',
-    link: 'https://www.youtube.com/@SpaceXTech',
-    title: 'Elon Musk & Space Updates',
-    categoryId: 'cat-elon-space',
-    language: 'Eng',
-    notes: 'eng to spanish — space engineering & Elon Musk news',
-    addedDate: '16 - Dec - 26',
-    subs: '--',
-    videos: '--',
-    created: '--',
-    pinned: false,
-    done: false
-  }
-];
+const DEFAULT_NICHES = [];
 
 let state = {
   categories: [],
@@ -254,6 +221,10 @@ function renderCategorySelects() {
   const selects = [document.getElementById('inputCategory'), document.getElementById('editCategory')];
   selects.forEach(sel => {
     const prev = sel.value;
+    if (state.categories.length === 0) {
+      sel.innerHTML = `<option value="" disabled selected>Create a category first (+)</option>`;
+      return;
+    }
     sel.innerHTML = state.categories
       .map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
       .join('');
