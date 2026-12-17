@@ -201,6 +201,33 @@ function shortenUrl(url) {
   }
 }
 
+function normalizeLink(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  try {
+    const u = new URL(trimmed);
+    let host = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
+    let path = u.pathname.replace(/\/+$/, '');
+    if (host === 'youtu.be' && path.length > 1) {
+      return `youtube.com/watch?v=${path.slice(1).split('/')[0]}`;
+    }
+    if (host === 'youtube.com') {
+      const v = u.searchParams.get('v');
+      if (v) return `youtube.com/watch?v=${v}`;
+      if (path.startsWith('/@')) path = path.toLowerCase();
+      return `${host}${path}`;
+    }
+    return `${host}${path}${u.search}`.toLowerCase();
+  } catch {
+    return trimmed.toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+function findDuplicateNiche(rawUrl, excludeId = null) {
+  const target = normalizeLink(rawUrl);
+  if (!target) return null;
+  return state.niches.find(n => n.id !== excludeId && normalizeLink(n.link) === target) || null;
+}
+
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -538,6 +565,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       openModal('modalCategory');
       return;
     }
+
+    const linkInput = document.getElementById('inputLink');
+    const rawLink = linkInput.value.trim();
+    const duplicate = findDuplicateNiche(rawLink);
+    if (duplicate) {
+      playSound('delete');
+      const dupCat = getCategoryById(duplicate.categoryId).name;
+      showToast(`Duplicate link! Already saved in "${dupCat}"`);
+      linkInput.focus();
+      linkInput.select();
+      return;
+    }
+
     playSound('success');
 
     const langSel = document.getElementById('inputLanguage').value;
@@ -687,7 +727,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const niche = state.niches.find(n => n.id === id);
     if (!niche) return;
 
-    niche.link = document.getElementById('editLink').value.trim();
+    const newLink = document.getElementById('editLink').value.trim();
+    const duplicate = findDuplicateNiche(newLink, id);
+    if (duplicate) {
+      playSound('delete');
+      const dupCat = getCategoryById(duplicate.categoryId).name;
+      showToast(`Duplicate link! Already saved in "${dupCat}"`);
+      document.getElementById('editLink').focus();
+      return;
+    }
+
+    niche.link = newLink;
     niche.title = document.getElementById('editTitle').value.trim();
     niche.categoryId = document.getElementById('editCategory').value;
     niche.language = document.getElementById('editLanguage').value.trim() || 'Eng';
