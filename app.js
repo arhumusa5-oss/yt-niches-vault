@@ -557,7 +557,7 @@ function parseChannelDateMs(str) {
           <div class="channel-header-info">
             ${niche.title ? `<h3 class="card-title">${escapeHtml(niche.title)}</h3>` : `<h3 class="card-title">${escapeHtml(shortenUrl(niche.link))}</h3>`}
             <div class="channel-meta-badges">
-              <span class="monetized-badge ${isMon ? 'yes' : 'no'}" title="Monetization status">${isMon ? '$ Monetized' : (monStatus ? escapeHtml(monStatus) : 'Monetization: ?')}</span>
+              <button type="button" class="monetized-badge clickable-mon ${isMon ? 'yes' : 'no'}" data-action="toggle-monetized" title="Click to toggle Monetized / Not Monetized">${isMon ? '$ Monetized' : (monStatus ? escapeHtml(monStatus) : 'Monetization: ?')}</button>
               ${niche.country && niche.country !== '--' ? `<span class="country-badge">${escapeHtml(niche.country)}</span>` : ''}
             </div>
           </div>
@@ -829,6 +829,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       niche.pinned = !niche.pinned;
       saveState();
       renderAll();
+    } else if (action === 'toggle-monetized') {
+      const order = ['--', 'Monetized', 'Not Monetized'];
+      const cur = order.includes(niche.monetized) ? niche.monetized : '--';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      niche.monetized = next;
+      playSound(next === 'Monetized' ? 'success' : 'click');
+      saveState();
+      renderAll();
+      showToast(next === '--' ? 'Monetization cleared' : `Marked as ${next}`);
     } else if (action === 'done') {
       playSound(niche.done ? 'click' : 'success');
       niche.done = !niche.done;
