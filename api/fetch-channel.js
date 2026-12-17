@@ -182,6 +182,32 @@ async function fetchPublicYouTubeStats(rawUrl) {
     }
   }
 
+  // Reliable RSS fallback for latestVideoId & latestViews (works on Vercel/AWS IPs)
+  if (!latestVideoId || latestViews === '--') {
+    const cidMatch =
+      baseChannelUrl.match(/\/channel\/(UC[\w-]+)/) ||
+      html.match(/"externalId":"(UC[\w-]+)"/) ||
+      html.match(/"channelId":"(UC[\w-]+)"/);
+    if (cidMatch) {
+      try {
+        const rssRes = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${cidMatch[1]}`);
+        if (rssRes.ok) {
+          const xml = await rssRes.text();
+          if (!latestVideoId) {
+            const rssVid = xml.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/);
+            if (rssVid) latestVideoId = rssVid[1];
+          }
+          if (latestViews === '--') {
+            const rssViews = xml.match(/<media:statistics views="(\d+)"/);
+            if (rssViews) latestViews = formatCompactNumber(rssViews[1]);
+          }
+        }
+      } catch {
+        // Ignore RSS errors
+      }
+    }
+  }
+
   // Check monetization signals & viewCount on latest video watch page
   let monetized = '--';
   if (latestVideoId) {
