@@ -1,3 +1,14 @@
+function parseSubsCount(str) {
+  if (!str || str === '--') return -1;
+  const clean = String(str).replace(/,/g, '').trim().toUpperCase();
+  const num = parseFloat(clean);
+  if (isNaN(num)) return -1;
+  if (clean.endsWith('B')) return num * 1_000_000_000;
+  if (clean.endsWith('M')) return num * 1_000_000;
+  if (clean.endsWith('K')) return num * 1_000;
+  return num;
+}
+
 function formatCompactNumber(numStr) {
   const n = Number(numStr);
   if (isNaN(n)) return numStr || '--';
@@ -210,6 +221,10 @@ async function fetchPublicYouTubeStats(rawUrl) {
 
   // Check monetization signals & viewCount on latest video watch page
   let monetized = '--';
+  const subsNumeric = parseSubsCount(subs);
+  if (subsNumeric >= 0 && subsNumeric < 1000) {
+    monetized = 'Not Monetized';
+  }
   if (latestVideoId) {
     try {
       const wHtml = await (await fetch(`https://www.youtube.com/watch?v=${latestVideoId}`, { headers })).text();
@@ -217,22 +232,24 @@ async function fetchPublicYouTubeStats(rawUrl) {
         const vcMatch = wHtml.match(/"viewCount":"(\d+)"/);
         if (vcMatch) latestViews = formatCompactNumber(vcMatch[1]);
       }
-      const monFlag =
-        wHtml.match(/"is_monetization_enabled","value":"(true|false)"/) ||
-        wHtml.match(/"key":"is_monetization_enabled","value":"(true|false)"/);
-      const ytAdMatch = wHtml.match(/"key":"yt_ad","value":"(0|1)"/);
+      if (monetized !== 'Not Monetized') {
+        const monFlag =
+          wHtml.match(/"is_monetization_enabled","value":"(true|false)"/) ||
+          wHtml.match(/"key":"is_monetization_enabled","value":"(true|false)"/);
+        const ytAdMatch = wHtml.match(/"key":"yt_ad","value":"(0|1)"/);
 
-      if (monFlag) {
-        monetized = monFlag[1] === 'true' ? 'Monetized' : 'Not Monetized';
-      } else if (ytAdMatch?.[1] === '1' || wHtml.includes('"adPlacements"') || wHtml.includes('"playerAds"') || wHtml.includes('"adSlots"')) {
-        monetized = 'Monetized';
-      } else if (ytAdMatch?.[1] === '0') {
-        monetized = 'No Ads';
-      } else {
-        monetized = '--';
+        if (monFlag) {
+          monetized = monFlag[1] === 'true' ? 'Monetized' : 'Not Monetized';
+        } else if (ytAdMatch?.[1] === '1' || wHtml.includes('"adPlacements"') || wHtml.includes('"playerAds"') || wHtml.includes('"adSlots"')) {
+          monetized = 'Monetized';
+        } else if (ytAdMatch?.[1] === '0') {
+          monetized = 'No Ads';
+        } else {
+          monetized = '--';
+        }
       }
     } catch {
-      monetized = '--';
+      if (monetized !== 'Not Monetized') monetized = '--';
     }
   }
 

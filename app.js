@@ -557,7 +557,7 @@ function parseChannelDateMs(str) {
           <div class="channel-header-info">
             ${niche.title ? `<h3 class="card-title">${escapeHtml(niche.title)}</h3>` : `<h3 class="card-title">${escapeHtml(shortenUrl(niche.link))}</h3>`}
             <div class="channel-meta-badges">
-              <span class="monetized-badge ${isMon ? 'yes' : 'no'}" title="Monetization status (edit in card if cloud IP hides ads)">${isMon ? '$ Monetized' : (monStatus ? escapeHtml(monStatus) : 'Monetized: --')}</span>
+              <span class="monetized-badge ${isMon ? 'yes' : 'no'}" title="Monetization status">${isMon ? '$ Monetized' : (monStatus ? escapeHtml(monStatus) : 'Monetization: ?')}</span>
               ${niche.country && niche.country !== '--' ? `<span class="country-badge">${escapeHtml(niche.country)}</span>` : ''}
             </div>
           </div>
