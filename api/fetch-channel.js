@@ -193,13 +193,17 @@ async function fetchPublicYouTubeStats(rawUrl) {
       }
       const monFlag =
         wHtml.match(/"is_monetization_enabled","value":"(true|false)"/) ||
-        wHtml.match(/is_monetization_enabled[^"]*"(true|false)"/);
+        wHtml.match(/"key":"is_monetization_enabled","value":"(true|false)"/);
+      const ytAdMatch = wHtml.match(/"key":"yt_ad","value":"(0|1)"/);
+
       if (monFlag) {
         monetized = monFlag[1] === 'true' ? 'Monetized' : 'Not Monetized';
-      } else if (wHtml.includes('"adPlacements"') || wHtml.includes('"playerAds"')) {
+      } else if (ytAdMatch?.[1] === '1' || wHtml.includes('"adPlacements"') || wHtml.includes('"playerAds"') || wHtml.includes('"adSlots"')) {
         monetized = 'Monetized';
-      } else {
+      } else if (ytAdMatch?.[1] === '0') {
         monetized = 'No Ads';
+      } else {
+        monetized = '--';
       }
     } catch {
       monetized = '--';
