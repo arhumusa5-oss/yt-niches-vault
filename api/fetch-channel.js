@@ -79,13 +79,17 @@ async function fetchViaYouTubeApi(rawUrl, apiKey) {
     subs: formatCompactNumber(ch.statistics.subscriberCount),
     videos: formatCompactNumber(ch.statistics.videoCount),
     created: formatChannelCreatedDate(ch.snippet.publishedAt),
+    avatar: ch.snippet.thumbnails?.default?.url || ch.snippet.thumbnails?.medium?.url || '',
+    country: ch.snippet.country || '--',
+    latestViews: '--',
+    monetized: '--',
     source: 'YouTube Data API v3'
   };
 }
 
 async function fetchPublicYouTubeStats(rawUrl) {
-  let targetUrl = rawUrl.trim();
-  const parsed = new URL(targetUrl);
+  let baseChannelUrl = rawUrl.trim();
+  const parsed = new URL(baseChannelUrl);
 
   const headers = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
@@ -93,40 +97,51 @@ async function fetchPublicYouTubeStats(rawUrl) {
     'Cookie': 'CONSENT=YES+cb.20210328-17-p0.en+FX+417'
   };
 
+  let initialVideoId = null;
+
   if (
     parsed.hostname.includes('youtu.be') ||
     parsed.searchParams.get('v') ||
     parsed.pathname.startsWith('/shorts/')
   ) {
-    const vHtml = await (await fetch(targetUrl, { headers })).text();
+    initialVideoId = parsed.hostname.includes('youtu.be')
+      ? parsed.pathname.replace('/', '').split('/')[0]
+      : parsed.searchParams.get('v') || parsed.pathname.split('/')[2];
+    const vHtml = await (await fetch(baseChannelUrl, { headers })).text();
     const channelMatch = vHtml.match(/"channelId":"(UC[\w-]+)"/);
     if (channelMatch) {
-      targetUrl = `https://www.youtube.com/channel/${channelMatch[1]}/about`;
+      baseChannelUrl = `https://www.youtube.com/channel/${channelMatch[1]}`;
     }
   } else {
     const cleanPath = parsed.pathname.replace(/\/(videos|shorts|streams|playlists|community|about)\/?$/, '');
-    targetUrl = `${parsed.origin}${cleanPath}/about`;
+    baseChannelUrl = `${parsed.origin}${cleanPath}`;
   }
 
-  const res = await fetch(targetUrl, { headers });
-  if (!res.ok) throw new Error(`YouTube returned status ${res.status}`);
-  const html = await res.text();
+  // Fetch /about and /videos in parallel
+  const [aboutRes, videosRes] = await Promise.all([
+    fetch(`${baseChannelUrl}/about`, { headers }),
+    fetch(`${baseChannelUrl}/videos`, { headers }).catch(() => null)
+  ]);
+
+  if (!aboutRes.ok) throw new Error(`YouTube returned status ${aboutRes.status}`);
+  const html = await aboutRes.text();
 
   const match = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
   if (!match) {
-    throw new Error('Could not parse channel page. Add a YouTube API key for reliable fetching.');
+    throw new Error('Could not parse channel page.');
   }
 
   const data = JSON.parse(match[1]);
-  const title =
-    data?.metadata?.channelMetadataRenderer?.title ||
-    deepFindKey(data, 'channelMetadataRenderer')?.title ||
-    '';
+  const meta = data?.metadata?.channelMetadataRenderer || deepFindKey(data, 'channelMetadataRenderer') || {};
+  const title = meta.title || '';
+  const avatarMatch = html.match(/"avatar":\{"thumbnails":\[\{"url":"([^"]+)"/);
+  const avatar = meta.avatar?.thumbnails?.[0]?.url || avatarMatch?.[1] || '';
 
   const aboutModel = deepFindKey(data, 'aboutChannelViewModel');
   let subs = '--';
   let videos = '--';
   let created = '--';
+  let country = '--';
 
   if (aboutModel) {
     if (aboutModel.subscriberCountText) {
@@ -138,11 +153,53 @@ async function fetchPublicYouTubeStats(rawUrl) {
     if (aboutModel.joinedDateText?.content) {
       created = aboutModel.joinedDateText.content.replace(/^Joined\s+/i, '').trim();
     }
+    if (aboutModel.country) {
+      country = aboutModel.country;
+    }
   }
 
   if (subs === '--') {
     const subText = html.match(/"subscriberCountText":\{"simpleText":"([^"]+)"/);
     if (subText) subs = subText[1].replace(/\s*subscribers?/i, '').trim();
+  }
+  if (country === '--') {
+    const cMatch = html.match(/"country":"([^"]+)"/);
+    if (cMatch) country = cMatch[1];
+  }
+
+  // Extract latest video views & ID for monetization check
+  let latestViews = '--';
+  let latestVideoId = initialVideoId;
+  if (videosRes && videosRes.ok) {
+    const vHtml = await videosRes.text();
+    const vidMatch = vHtml.match(/"videoId":"([\w-]{11})"/);
+    if (!latestVideoId && vidMatch) latestVideoId = vidMatch[1];
+    const viewsMatch =
+      vHtml.match(/"shortViewCountText":\{"simpleText":"([^"]+)"/) ||
+      vHtml.match(/"viewCountText":\{"simpleText":"([^"]+)"/);
+    if (viewsMatch) {
+      latestViews = viewsMatch[1].replace(/\s*views?/i, '').trim();
+    }
+  }
+
+  // Check monetization signals on latest video watch page
+  let monetized = '--';
+  if (latestVideoId) {
+    try {
+      const wHtml = await (await fetch(`https://www.youtube.com/watch?v=${latestVideoId}`, { headers })).text();
+      const monFlag =
+        wHtml.match(/"is_monetization_enabled","value":"(true|false)"/) ||
+        wHtml.match(/is_monetization_enabled[^"]*"(true|false)"/);
+      if (monFlag) {
+        monetized = monFlag[1] === 'true' ? 'Monetized' : 'Not Monetized';
+      } else if (wHtml.includes('"adPlacements"') || wHtml.includes('"playerAds"')) {
+        monetized = 'Monetized';
+      } else {
+        monetized = 'No Ads';
+      }
+    } catch {
+      monetized = '--';
+    }
   }
 
   return {
@@ -150,6 +207,10 @@ async function fetchPublicYouTubeStats(rawUrl) {
     subs,
     videos,
     created,
+    avatar,
+    country,
+    latestViews,
+    monetized,
     source: 'Public YouTube Page'
   };
 }

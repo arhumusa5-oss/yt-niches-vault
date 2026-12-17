@@ -21,6 +21,10 @@
       </div>
 
       <div class="topbar-actions">
+        <button id="btnCloudSync" class="pill-btn" title="Sync data across PC & Mobile with Supabase">
+          <span class="dot-indicator" id="cloudDot"></span>
+          <span id="cloudLabel">Cloud Sync</span>
+        </button>
         <button id="btnApiSettings" class="pill-btn" title="Auto-Fetch is active (optional API key settings)">
           <span class="dot-indicator connected" id="apiDot"></span>
           <span>Auto-Fetch Active</span>
@@ -78,6 +82,7 @@
                 <span>Fetch</span>
               </button>
             </div>
+            <div id="liveDupWarning" class="live-dup-warning hidden"></div>
           </div>
 
           <div class="field-group">
@@ -116,6 +121,7 @@
           </div>
         </div>
 
+        <input type="hidden" id="inputAvatar" />
         <div class="metrics-inputs-row">
           <div class="field-group">
             <label for="inputSubs">SUBSCRIBERS (AUTO / MANUAL)</label>
@@ -128,6 +134,26 @@
           <div class="field-group">
             <label for="inputCreated">CHANNEL CREATED DATE</label>
             <input type="text" id="inputCreated" placeholder="e.g. 14 Mar 2021" />
+          </div>
+        </div>
+
+        <div class="metrics-inputs-row">
+          <div class="field-group">
+            <label for="inputLatestViews">LATEST VIDEO VIEWS</label>
+            <input type="text" id="inputLatestViews" placeholder="e.g. 180K" />
+          </div>
+          <div class="field-group">
+            <label for="inputCountry">COUNTRY</label>
+            <input type="text" id="inputCountry" placeholder="e.g. United States" />
+          </div>
+          <div class="field-group">
+            <label for="inputMonetized">MONETIZED STATUS</label>
+            <select id="inputMonetized">
+              <option value="--">Auto / Unknown</option>
+              <option value="Monetized">Monetized</option>
+              <option value="No Ads">No Ads</option>
+              <option value="Not Monetized">Not Monetized</option>
+            </select>
           </div>
         </div>
 
@@ -145,13 +171,21 @@
       </form>
     </section>
 
-    <!-- Filter Pills & Search -->
+    <!-- Filter Pills, Sort & Search -->
     <section class="toolbar">
       <div class="filter-pills" id="categoryPills"></div>
 
-      <div class="search-box">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="searchInput" placeholder="Search niches, links, language, or notes..." />
+      <div class="toolbar-right">
+        <select id="sortSelect" class="sort-select" title="Sort niches">
+          <option value="newest">Newest Added</option>
+          <option value="subs">Highest Subscribers</option>
+          <option value="videos">Most Videos</option>
+          <option value="oldest">Oldest Channel</option>
+        </select>
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" placeholder="Search niches, links, language, or notes..." />
+        </div>
       </div>
     </section>
 
@@ -253,6 +287,25 @@
             <input type="text" id="editCreated" placeholder="e.g. 14 Mar 2021" />
           </div>
         </div>
+        <div class="metrics-inputs-row" style="margin-top:12px;">
+          <div class="field-group">
+            <label for="editLatestViews">LATEST VIEWS</label>
+            <input type="text" id="editLatestViews" placeholder="e.g. 180K" />
+          </div>
+          <div class="field-group">
+            <label for="editCountry">COUNTRY</label>
+            <input type="text" id="editCountry" placeholder="e.g. United States" />
+          </div>
+          <div class="field-group">
+            <label for="editMonetized">MONETIZED</label>
+            <select id="editMonetized">
+              <option value="--">Unknown</option>
+              <option value="Monetized">Monetized</option>
+              <option value="No Ads">No Ads</option>
+              <option value="Not Monetized">Not Monetized</option>
+            </select>
+          </div>
+        </div>
         <div class="field-group" style="margin-top:12px;">
           <label for="editNotes">NOTES</label>
           <textarea id="editNotes" rows="3"></textarea>
@@ -283,6 +336,39 @@
         <div class="modal-footer">
           <button type="button" id="btnClearApi" class="pill-btn danger-pill">Clear Key</button>
           <button type="submit" class="btn-save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Cloud Sync (Supabase) -->
+  <div id="modalCloud" class="modal-backdrop hidden">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <h3>Cloud Sync (PC + Mobile)</h3>
+        <button class="modal-close" data-close="modalCloud">&times;</button>
+      </div>
+      <form id="cloudForm">
+        <p class="modal-desc">
+          Connect a free <strong>Supabase</strong> project so your niches &amp; categories sync across all devices. Run this SQL once in Supabase SQL Editor:
+        </p>
+        <div class="sql-box-wrap">
+          <code id="sqlSnippet">create table if not exists niches_vault (id text primary key, data jsonb not null, updated_at timestamptz default now());
+alter table niches_vault enable row level security;
+create policy "Public access" on niches_vault for all using (true) with check (true);</code>
+          <button type="button" id="btnCopySql" class="mini-pill-btn">Copy SQL</button>
+        </div>
+        <div class="field-group" style="margin-top:14px;">
+          <label for="supabaseUrlInput">SUPABASE PROJECT URL</label>
+          <input type="url" id="supabaseUrlInput" placeholder="https://xxxxx.supabase.co" />
+        </div>
+        <div class="field-group" style="margin-top:12px;">
+          <label for="supabaseKeyInput">SUPABASE ANON PUBLIC KEY</label>
+          <input type="password" id="supabaseKeyInput" placeholder="eyJhbGciOiJI..." />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnDisconnectCloud" class="pill-btn danger-pill">Disconnect</button>
+          <button type="submit" class="btn-save">Save &amp; Sync Now</button>
         </div>
       </form>
     </div>

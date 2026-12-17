@@ -3,7 +3,9 @@ const STORAGE_KEYS = {
   NICHES: 'yt_vault_niches_v2',
   CATEGORIES: 'yt_vault_categories_v2',
   API_KEY: 'yt_vault_yt_api_key',
-  SOUND: 'yt_vault_sound_on'
+  SOUND: 'yt_vault_sound_on',
+  SUPA_URL: 'yt_vault_supa_url',
+  SUPA_KEY: 'yt_vault_supa_key'
 };
 
 const DEFAULT_CATEGORIES = [];
@@ -15,9 +17,13 @@ let state = {
   niches: [],
   activeFilter: 'all', // 'all' | 'pinned' | 'done' | categoryId
   searchQuery: '',
+  sortBy: 'newest',
   selectedNewCatColor: 'yellow',
   soundOn: true,
-  apiKey: ''
+  apiKey: '',
+  supabaseUrl: '',
+  supabaseKey: '',
+  cloudConfigured: false
 };
 
 // --- Helpers ---
@@ -148,15 +154,52 @@ function showToast(msg) {
 
 const IS_HTTP = window.location.protocol.startsWith('http');
 
+async function supabaseFetchVault(url, key) {
+  const cleanUrl = url.replace(/\/+$/, '');
+  const res = await fetch(`${cleanUrl}/rest/v1/niches_vault?id=eq.default&select=data`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` }
+  });
+  if (!res.ok) throw new Error('Supabase fetch failed');
+  const rows = await res.json();
+  return rows?.[0]?.data || null;
+}
+
+async function supabaseSaveVault(url, key, payload) {
+  const cleanUrl = url.replace(/\/+$/, '');
+  const res = await fetch(`${cleanUrl}/rest/v1/niches_vault`, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify({ id: 'default', data: payload, updated_at: new Date().toISOString() })
+  });
+  if (!res.ok) throw new Error('Supabase save failed');
+}
+
 async function saveState() {
   localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
   localStorage.setItem(STORAGE_KEYS.NICHES, JSON.stringify(state.niches));
+  const payload = { categories: state.categories, niches: state.niches };
+
+  if (state.supabaseUrl && state.supabaseKey) {
+    try {
+      await supabaseSaveVault(state.supabaseUrl, state.supabaseKey, payload);
+      state.cloudConfigured = true;
+      return;
+    } catch {
+      // Keep localStorage copy
+    }
+  }
+
   if (IS_HTTP) {
     try {
       await fetch('/api/vault', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ categories: state.categories, niches: state.niches })
+        body: JSON.stringify(payload)
       });
     } catch {
       // Fallback already saved in localStorage
@@ -165,19 +208,39 @@ async function saveState() {
 }
 
 async function loadState() {
-  if (IS_HTTP) {
+  state.supabaseUrl = localStorage.getItem(STORAGE_KEYS.SUPA_URL) || '';
+  state.supabaseKey = localStorage.getItem(STORAGE_KEYS.SUPA_KEY) || '';
+
+  if (state.supabaseUrl && state.supabaseKey) {
+    try {
+      const remote = await supabaseFetchVault(state.supabaseUrl, state.supabaseKey);
+      state.cloudConfigured = true;
+      if (remote) {
+        state.categories = remote.categories || [...DEFAULT_CATEGORIES];
+        state.niches = remote.niches || [...DEFAULT_NICHES];
+      }
+    } catch {
+      state.cloudConfigured = false;
+    }
+  }
+
+  if (!state.cloudConfigured && IS_HTTP) {
     try {
       const res = await fetch('/api/vault');
       if (res.ok) {
         const data = await res.json();
-        state.categories = data.categories || [...DEFAULT_CATEGORIES];
-        state.niches = data.niches || [...DEFAULT_NICHES];
+        if (data.configured !== false) {
+          state.cloudConfigured = Boolean(data.configured);
+          state.categories = data.categories || [...DEFAULT_CATEGORIES];
+          state.niches = data.niches || [...DEFAULT_NICHES];
+        }
       }
     } catch {
       // Fallback to localStorage below
     }
   }
-  if (!state.categories.length) {
+
+  if (!state.categories.length && !state.niches.length) {
     const rawCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
     const rawNiches = localStorage.getItem(STORAGE_KEYS.NICHES);
     state.categories = rawCats ? JSON.parse(rawCats) : [...DEFAULT_CATEGORIES];
@@ -427,8 +490,32 @@ function renderCards() {
     );
   });
 
-  // Sort pinned first
-  list.sort((a, b) => Number(b.pinned) - Number(a.pinned));
+function parseCompactMetric(str) {
+  if (!str || str === '--') return -1;
+  const clean = String(str).replace(/,/g, '').trim().toUpperCase();
+  const num = parseFloat(clean);
+  if (isNaN(num)) return -1;
+  if (clean.endsWith('B')) return num * 1_000_000_000;
+  if (clean.endsWith('M')) return num * 1_000_000;
+  if (clean.endsWith('K')) return num * 1_000;
+  return num;
+}
+
+function parseChannelDateMs(str) {
+  if (!str || str === '--') return Number.MAX_SAFE_INTEGER;
+  const t = Date.parse(str);
+  return isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+}
+
+  // Sort pinned first, then by selected sortBy
+  list.sort((a, b) => {
+    const pinDiff = Number(b.pinned) - Number(a.pinned);
+    if (pinDiff !== 0) return pinDiff;
+    if (state.sortBy === 'subs') return parseCompactMetric(b.subs) - parseCompactMetric(a.subs);
+    if (state.sortBy === 'videos') return parseCompactMetric(b.videos) - parseCompactMetric(a.videos);
+    if (state.sortBy === 'oldest') return parseChannelDateMs(a.created) - parseChannelDateMs(b.created);
+    return 0; // newest (insertion order)
+  });
 
   renderCategoryBanner(list.length);
 
@@ -443,6 +530,10 @@ function renderCards() {
     .map((niche, idx) => {
       const cat = getCategoryById(niche.categoryId);
       const themeClass = `theme-${cat.color || 'yellow'}`;
+      const displayTitle = niche.title || shortenUrl(niche.link);
+      const initial = displayTitle.replace(/^@/, '').charAt(0).toUpperCase() || 'Y';
+      const monStatus = niche.monetized && niche.monetized !== '--' ? niche.monetized : '';
+      const isMon = monStatus === 'Monetized';
       return `
       <article class="niche-card ${themeClass} ${niche.done ? 'is-done' : ''}" data-id="${escapeHtml(niche.id)}" style="animation-delay: ${Math.min(idx * 35, 280)}ms">
         <div class="card-top">
@@ -453,6 +544,19 @@ function renderCards() {
           <button class="pin-btn ${niche.pinned ? 'pinned' : ''}" data-action="pin" title="Pin niche">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="${niche.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
           </button>
+        </div>
+
+        <div class="card-channel-header">
+          ${niche.avatar
+            ? `<img class="channel-avatar" src="${escapeHtml(niche.avatar)}" alt="" loading="lazy" />`
+            : `<div class="channel-avatar-fallback">${escapeHtml(initial)}</div>`}
+          <div class="channel-header-info">
+            ${niche.title ? `<h3 class="card-title">${escapeHtml(niche.title)}</h3>` : `<h3 class="card-title">${escapeHtml(shortenUrl(niche.link))}</h3>`}
+            <div class="channel-meta-badges">
+              ${monStatus ? `<span class="monetized-badge ${isMon ? 'yes' : 'no'}">${isMon ? '$ Monetized' : escapeHtml(monStatus)}</span>` : ''}
+              ${niche.country && niche.country !== '--' ? `<span class="country-badge">${escapeHtml(niche.country)}</span>` : ''}
+            </div>
+          </div>
         </div>
 
         <div class="link-bar">
@@ -467,7 +571,6 @@ function renderCards() {
           </a>
         </div>
 
-        ${niche.title ? `<h3 class="card-title">${escapeHtml(niche.title)}</h3>` : ''}
         ${niche.notes ? `<p class="card-notes">${escapeHtml(niche.notes)}</p>` : ''}
 
         <div class="channel-stats-strip">
@@ -478,6 +581,10 @@ function renderCards() {
           <div class="stat-cell">
             <span class="stat-cell-label">VIDEOS</span>
             <span class="stat-cell-val">${escapeHtml(niche.videos || '--')}</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-cell-label">LATEST</span>
+            <span class="stat-cell-val">${escapeHtml(niche.latestViews || '--')}</span>
           </div>
           <div class="stat-cell">
             <span class="stat-cell-label">CREATED</span>
@@ -516,6 +623,12 @@ function renderCards() {
 function updateTopbarIndicators() {
   const dot = document.getElementById('apiDot');
   dot.classList.toggle('connected', IS_HTTP || Boolean(state.apiKey));
+
+  const cloudDot = document.getElementById('cloudDot');
+  const cloudLabel = document.getElementById('cloudLabel');
+  const isCloud = Boolean(state.cloudConfigured || (state.supabaseUrl && state.supabaseKey));
+  cloudDot.classList.toggle('connected', isCloud);
+  cloudLabel.textContent = isCloud ? 'Cloud Synced' : 'Cloud Sync';
 
   const soundBtn = document.getElementById('btnSoundToggle');
   const soundLabel = document.getElementById('soundLabel');
@@ -590,10 +703,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       categoryId: document.getElementById('inputCategory').value,
       language: resolvedLang,
       title: document.getElementById('inputTitle').value.trim(),
+      avatar: document.getElementById('inputAvatar').value.trim(),
       addedDate: formatTodayDate(),
       subs: document.getElementById('inputSubs').value.trim() || '--',
       videos: document.getElementById('inputVideos').value.trim() || '--',
       created: document.getElementById('inputCreated').value.trim() || '--',
+      latestViews: document.getElementById('inputLatestViews').value.trim() || '--',
+      country: document.getElementById('inputCountry').value.trim() || '--',
+      monetized: document.getElementById('inputMonetized').value || '--',
       notes: document.getElementById('inputNotes').value.trim(),
       pinned: false,
       done: false
@@ -605,13 +722,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Reset form fields while keeping selected category & today's date
     const activeCat = document.getElementById('inputCategory').value;
     e.target.reset();
+    document.getElementById('inputAvatar').value = '';
     document.getElementById('inputCategory').value = activeCat;
     document.getElementById('inputLanguage').value = 'Eng';
     document.getElementById('inputLanguageCustom').classList.add('hidden');
+    document.getElementById('liveDupWarning').classList.add('hidden');
     document.getElementById('inputDate').value = formatTodayDate();
 
     renderAll();
     showToast('Niche saved to vault!');
+  });
+
+  // Live duplicate warning on paste/input
+  const checkLiveDuplicate = () => {
+    const val = document.getElementById('inputLink').value.trim();
+    const warnEl = document.getElementById('liveDupWarning');
+    if (!val) {
+      warnEl.classList.add('hidden');
+      return;
+    }
+    const dup = findDuplicateNiche(val);
+    if (dup) {
+      const catName = getCategoryById(dup.categoryId).name;
+      warnEl.textContent = `⚠ Already saved in "${catName}"`;
+      warnEl.classList.remove('hidden');
+    } else {
+      warnEl.classList.add('hidden');
+    }
+  };
+  document.getElementById('inputLink').addEventListener('input', checkLiveDuplicate);
+  document.getElementById('inputLink').addEventListener('paste', () => setTimeout(checkLiveDuplicate, 10));
+
+  // Sort dropdown
+  document.getElementById('sortSelect').addEventListener('change', e => {
+    playSound('tab');
+    state.sortBy = e.target.value;
+    renderCards();
   });
 
   // Custom language toggle
@@ -639,14 +785,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!document.getElementById('inputTitle').value.trim()) {
         document.getElementById('inputTitle').value = stats.title;
       }
-      document.getElementById('inputSubs').value = stats.subs;
-      document.getElementById('inputVideos').value = stats.videos;
-      document.getElementById('inputCreated').value = stats.created;
+      document.getElementById('inputAvatar').value = stats.avatar || '';
+      document.getElementById('inputSubs').value = stats.subs || '--';
+      document.getElementById('inputVideos').value = stats.videos || '--';
+      document.getElementById('inputCreated').value = stats.created || '--';
+      document.getElementById('inputLatestViews').value = stats.latestViews || '--';
+      document.getElementById('inputCountry').value = stats.country && stats.country !== '--' ? stats.country : '';
+      if (stats.monetized && ['Monetized', 'No Ads', 'Not Monetized'].includes(stats.monetized)) {
+        document.getElementById('inputMonetized').value = stats.monetized;
+      }
       playSound('success');
       showToast(`Fetched stats for ${stats.title}`);
     } catch (err) {
       showToast(err.message);
-      if (!state.apiKey) openModal('modalApi');
     } finally {
       btn.classList.remove('loading');
     }
@@ -701,15 +852,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('editSubs').value = niche.subs === '--' ? '' : niche.subs;
       document.getElementById('editVideos').value = niche.videos === '--' ? '' : niche.videos;
       document.getElementById('editCreated').value = niche.created === '--' ? '' : niche.created;
+      document.getElementById('editLatestViews').value = !niche.latestViews || niche.latestViews === '--' ? '' : niche.latestViews;
+      document.getElementById('editCountry').value = !niche.country || niche.country === '--' ? '' : niche.country;
+      document.getElementById('editMonetized').value = niche.monetized || '--';
       document.getElementById('editNotes').value = niche.notes || '';
       openModal('modalEdit');
     } else if (action === 'refresh') {
       try {
         const stats = await fetchYouTubeChannelStats(niche.link, state.apiKey);
         if (!niche.title) niche.title = stats.title;
-        niche.subs = stats.subs;
-        niche.videos = stats.videos;
-        niche.created = stats.created;
+        if (stats.avatar) niche.avatar = stats.avatar;
+        niche.subs = stats.subs || '--';
+        niche.videos = stats.videos || '--';
+        niche.created = stats.created || '--';
+        niche.latestViews = stats.latestViews || '--';
+        niche.country = stats.country || '--';
+        niche.monetized = stats.monetized || '--';
         saveState();
         renderAll();
         playSound('success');
@@ -744,6 +902,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     niche.subs = document.getElementById('editSubs').value.trim() || '--';
     niche.videos = document.getElementById('editVideos').value.trim() || '--';
     niche.created = document.getElementById('editCreated').value.trim() || '--';
+    niche.latestViews = document.getElementById('editLatestViews').value.trim() || '--';
+    niche.country = document.getElementById('editCountry').value.trim() || '--';
+    niche.monetized = document.getElementById('editMonetized').value || '--';
     niche.notes = document.getElementById('editNotes').value.trim();
 
     saveState();
@@ -857,9 +1018,64 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (state.soundOn) playSound('click');
   });
 
+  // Cloud Sync Modal
+  document.getElementById('btnCloudSync').addEventListener('click', () => {
+    playSound('click');
+    document.getElementById('supabaseUrlInput').value = state.supabaseUrl;
+    document.getElementById('supabaseKeyInput').value = state.supabaseKey;
+    openModal('modalCloud');
+  });
+
+  document.getElementById('btnCopySql').addEventListener('click', () => {
+    playSound('click');
+    navigator.clipboard.writeText(document.getElementById('sqlSnippet').textContent);
+    showToast('SQL copied! Paste in Supabase SQL Editor.');
+  });
+
+  document.getElementById('cloudForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = document.getElementById('supabaseUrlInput').value.trim();
+    const key = document.getElementById('supabaseKeyInput').value.trim();
+    if (!url || !key) return;
+    try {
+      const remote = await supabaseFetchVault(url, key);
+      state.supabaseUrl = url;
+      state.supabaseKey = key;
+      state.cloudConfigured = true;
+      localStorage.setItem(STORAGE_KEYS.SUPA_URL, url);
+      localStorage.setItem(STORAGE_KEYS.SUPA_KEY, key);
+
+      if (remote && (remote.categories?.length || remote.niches?.length) && !state.niches.length && !state.categories.length) {
+        state.categories = remote.categories || [];
+        state.niches = remote.niches || [];
+      } else {
+        await supabaseSaveVault(url, key, { categories: state.categories, niches: state.niches });
+      }
+      saveState();
+      closeModal('modalCloud');
+      renderAll();
+      playSound('success');
+      showToast('Cloud Sync connected & synced!');
+    } catch (err) {
+      playSound('delete');
+      showToast('Could not connect: ' + err.message);
+    }
+  });
+
+  document.getElementById('btnDisconnectCloud').addEventListener('click', () => {
+    state.supabaseUrl = '';
+    state.supabaseKey = '';
+    state.cloudConfigured = false;
+    localStorage.removeItem(STORAGE_KEYS.SUPA_URL);
+    localStorage.removeItem(STORAGE_KEYS.SUPA_KEY);
+    closeModal('modalCloud');
+    updateTopbarIndicators();
+    showToast('Cloud Sync disconnected');
+  });
+
   // Export CSV (Google Sheets compatible)
   document.getElementById('btnExportCsv').addEventListener('click', () => {
-    const headers = ['Link', 'Title', 'Category', 'Language', 'Notes', 'Added Date', 'Subscribers', 'Total Videos', 'Channel Created'];
+    const headers = ['Link', 'Title', 'Category', 'Language', 'Notes', 'Added Date', 'Subscribers', 'Total Videos', 'Latest Views', 'Channel Created', 'Country', 'Monetized'];
     const rows = state.niches.map(n => [
       n.link,
       n.title || '',
@@ -869,7 +1085,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       n.addedDate || '',
       n.subs || '',
       n.videos || '',
-      n.created || ''
+      n.latestViews || '',
+      n.created || '',
+      n.country || '',
+      n.monetized || ''
     ]);
     const csv = [headers, ...rows]
       .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))

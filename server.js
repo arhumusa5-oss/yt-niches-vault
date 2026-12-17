@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3456;
+const fetchChannelHandler = require('./api/fetch-channel');
 const ROOT_DIR = __dirname;
 const DATA_FILE = path.join(ROOT_DIR, 'data.json');
 
@@ -239,12 +240,17 @@ const server = http.createServer(async (req, res) => {
 
   if (reqUrl.pathname === '/api/fetch-channel' && req.method === 'POST') {
     try {
-      const { url, apiKey } = await readBody(req);
-      if (!url) return sendJson(res, 400, { error: 'URL is required' });
-      const stats = apiKey
-        ? await fetchViaYouTubeApi(url, apiKey)
-        : await fetchPublicYouTubeStats(url);
-      return sendJson(res, 200, stats);
+      const body = await readBody(req);
+      const mockRes = {
+        status(code) {
+          this.statusCode = code;
+          return this;
+        },
+        json(data) {
+          sendJson(res, this.statusCode || 200, data);
+        }
+      };
+      return await fetchChannelHandler({ method: 'POST', body }, mockRes);
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
     }
