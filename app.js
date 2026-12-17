@@ -245,6 +245,10 @@ async function loadState() {
     const rawNiches = localStorage.getItem(STORAGE_KEYS.NICHES);
     state.categories = rawCats ? JSON.parse(rawCats) : [...DEFAULT_CATEGORIES];
     state.niches = rawNiches ? JSON.parse(rawNiches) : [...DEFAULT_NICHES];
+    // Auto-migrate existing localStorage data up to Cloud if Cloud was empty
+    if (state.cloudConfigured && (state.categories.length || state.niches.length)) {
+      await saveState();
+    }
   }
   state.apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
   const soundPref = localStorage.getItem(STORAGE_KEYS.SOUND);
@@ -1016,6 +1020,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     localStorage.setItem(STORAGE_KEYS.SOUND, String(state.soundOn));
     updateTopbarIndicators();
     if (state.soundOn) playSound('click');
+  });
+
+  // Refresh All Cards (Avatar, Monetization, Views, Subs)
+  document.getElementById('btnRefreshAll').addEventListener('click', async () => {
+    if (!state.niches.length) {
+      showToast('No niches to refresh');
+      return;
+    }
+    const btn = document.getElementById('btnRefreshAll');
+    btn.disabled = true;
+    showToast(`Refreshing ${state.niches.length} channels...`);
+    let updated = 0;
+    for (const niche of state.niches) {
+      try {
+        const stats = await fetchYouTubeChannelStats(niche.link, state.apiKey);
+        if (!niche.title) niche.title = stats.title;
+        if (stats.avatar) niche.avatar = stats.avatar;
+        niche.subs = stats.subs || niche.subs || '--';
+        niche.videos = stats.videos || niche.videos || '--';
+        niche.created = stats.created || niche.created || '--';
+        niche.latestViews = stats.latestViews || niche.latestViews || '--';
+        niche.country = stats.country || niche.country || '--';
+        niche.monetized = stats.monetized || niche.monetized || '--';
+        updated++;
+      } catch {
+        // Skip failed channel and continue
+      }
+    }
+    await saveState();
+    renderAll();
+    btn.disabled = false;
+    playSound('success');
+    showToast(`Updated ${updated} of ${state.niches.length} channels!`);
   });
 
   // Cloud Sync Modal

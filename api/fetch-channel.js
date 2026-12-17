@@ -175,18 +175,22 @@ async function fetchPublicYouTubeStats(rawUrl) {
     const vidMatch = vHtml.match(/"videoId":"([\w-]{11})"/);
     if (!latestVideoId && vidMatch) latestVideoId = vidMatch[1];
     const viewsMatch =
-      vHtml.match(/"shortViewCountText":\{"simpleText":"([^"]+)"/) ||
-      vHtml.match(/"viewCountText":\{"simpleText":"([^"]+)"/);
+      vHtml.match(/"viewCountText":\{"simpleText":"([^"]+)"/) ||
+      vHtml.match(/"shortViewCountText":\{[\s\S]{0,200}?"simpleText":"([^"]+)"/);
     if (viewsMatch) {
       latestViews = viewsMatch[1].replace(/\s*views?/i, '').trim();
     }
   }
 
-  // Check monetization signals on latest video watch page
+  // Check monetization signals & viewCount on latest video watch page
   let monetized = '--';
   if (latestVideoId) {
     try {
       const wHtml = await (await fetch(`https://www.youtube.com/watch?v=${latestVideoId}`, { headers })).text();
+      if (latestViews === '--') {
+        const vcMatch = wHtml.match(/"viewCount":"(\d+)"/);
+        if (vcMatch) latestViews = formatCompactNumber(vcMatch[1]);
+      }
       const monFlag =
         wHtml.match(/"is_monetization_enabled","value":"(true|false)"/) ||
         wHtml.match(/is_monetization_enabled[^"]*"(true|false)"/);
