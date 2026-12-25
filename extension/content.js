@@ -1,17 +1,114 @@
 (() => {
-  if (document.getElementById('niches-vault-ext-host')) return;
-
   const API_BASE = 'https://yt-niches-vault.vercel.app';
-  const host = document.createElement('div');
-  host.id = 'niches-vault-ext-host';
-  document.documentElement.appendChild(host);
 
-  const shadow = host.attachShadow({ mode: 'open' });
+  // Ensure single modal host exists
+  let modalHost = document.getElementById('niches-vault-modal-host');
+  if (!modalHost) {
+    modalHost = document.createElement('div');
+    modalHost.id = 'niches-vault-modal-host';
+    document.documentElement.appendChild(modalHost);
+  }
 
+  const shadow = modalHost.shadowRoot || modalHost.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
     <style>
       :host { all: initial; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-      .fab {
+      .hidden { display: none !important; }
+
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483645;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .panel {
+        width: 460px;
+        max-width: 95vw;
+        background: rgba(14, 14, 14, 0.98);
+        backdrop-filter: blur(22px);
+        border: 1px solid rgba(255, 230, 0, 0.42);
+        border-radius: 22px;
+        padding: 24px;
+        color: #f0f0f0;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9), 0 0 35px rgba(255, 230, 0, 0.14);
+        animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes popIn {
+        from { opacity: 0; transform: scale(0.95) translateY(8px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
+
+      .head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding-bottom: 14px; margin-bottom: 16px;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+      }
+      .title { font-weight: 800; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+      .spark { color: #ffe600; font-size: 18px; }
+      .close-btn {
+        background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+        color: #ccc; width: 32px; height: 32px; border-radius: 50%;
+        font-size: 20px; cursor: pointer; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+      }
+      .close-btn:hover { color: #fff; background: rgba(255,255,255,0.12); }
+
+      .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+      .label-row { display: flex; justify-content: space-between; align-items: center; }
+      label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #999; }
+      .link-btn {
+        background: none; border: none; color: #ffe600; font-size: 12px; font-weight: 700; cursor: pointer;
+      }
+      .link-btn:hover { text-decoration: underline; }
+
+      input, select {
+        width: 100%; box-sizing: border-box;
+        background: #1a1a1a; border: 1px solid rgba(255,255,255,0.14);
+        border-radius: 11px; padding: 11px 14px; color: #f0f0f0;
+        font-size: 14px; outline: none; font-family: inherit;
+      }
+      input:focus, select:focus { border-color: #ffe600; box-shadow: 0 0 0 3px rgba(255, 230, 0, 0.14); }
+
+      .mon-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .mon-btn {
+        padding: 11px 12px; border-radius: 11px; background: #1a1a1a;
+        border: 1px solid rgba(255,255,255,0.14); color: #a1a1aa;
+        font-size: 13.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+        transition: all 0.15s ease;
+      }
+      .mon-btn.active[data-val="Monetized"] {
+        background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.6); color: #10b981;
+      }
+      .mon-btn.active[data-val="Not Monetized"] {
+        background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.5); color: #fda4af;
+      }
+
+      .save-btn {
+        width: 100%; margin-top: 6px; padding: 13px 18px; border-radius: 9999px; border: none;
+        background: linear-gradient(135deg, #fff04d 0%, #ffe600 55%, #e0ca00 100%);
+        color: #000; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit;
+        box-shadow: 0 10px 26px -4px rgba(255, 230, 0, 0.4);
+      }
+      .save-btn:hover { filter: brightness(1.06); }
+      .save-btn:disabled { opacity: 0.6; cursor: wait; }
+
+      .dup-warn {
+        padding: 7px 10px; border-radius: 8px; background: rgba(244,63,94,0.15);
+        border: 1px solid rgba(244,63,94,0.4); color: #fda4af; font-size: 12px; font-weight: 600;
+      }
+      .msg {
+        margin-top: 12px; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; text-align: center;
+      }
+      .msg.ok { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #34d399; }
+      .msg.err { background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.4); color: #fda4af; }
+
+      .fab-fallback {
         position: fixed;
         bottom: 22px;
         right: 22px;
@@ -27,127 +124,54 @@
         font-size: 13px;
         font-weight: 800;
         cursor: pointer;
-        box-shadow: 0 10px 28px rgba(255, 230, 0, 0.38), 0 4px 12px rgba(0, 0, 0, 0.6);
-        transition: transform 0.16s ease, box-shadow 0.16s ease;
+        box-shadow: 0 10px 28px rgba(255, 230, 0, 0.38);
       }
-      .fab:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(255, 230, 0, 0.5); }
-      .fab:active { transform: scale(0.95); }
-
-      .panel {
-        position: fixed;
-        bottom: 74px;
-        right: 22px;
-        width: 340px;
-        z-index: 2147483641;
-        background: rgba(14, 14, 14, 0.96);
-        backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 230, 0, 0.35);
-        border-radius: 18px;
-        padding: 16px;
-        color: #f0f0f0;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
-        animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
-      }
-      @keyframes popIn {
-        from { opacity: 0; transform: translateY(10px) scale(0.96); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
-      }
-      .hidden { display: none !important; }
-      .head {
-        display: flex; align-items: center; justify-content: space-between;
-        padding-bottom: 10px; margin-bottom: 12px;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
-      }
-      .title { font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-      .spark { color: #ffe600; }
-      .close-btn {
-        background: none; border: none; color: #888; font-size: 20px; cursor: pointer; line-height: 1;
-      }
-      .close-btn:hover { color: #fff; }
-      .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
-      .label-row { display: flex; justify-content: space-between; align-items: center; }
-      label { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; color: #888; }
-      .link-btn {
-        background: none; border: none; color: #ffe600; font-size: 11px; font-weight: 700; cursor: pointer;
-      }
-      input, select {
-        width: 100%; box-sizing: border-box;
-        background: #1a1a1a; border: 1px solid rgba(255,255,255,0.12);
-        border-radius: 9px; padding: 8px 10px; color: #f0f0f0;
-        font-size: 12.5px; outline: none; font-family: inherit;
-      }
-      input:focus, select:focus { border-color: #ffe600; }
-      .mon-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .mon-btn {
-        padding: 8px; border-radius: 9px; background: #1a1a1a;
-        border: 1px solid rgba(255,255,255,0.12); color: #a1a1aa;
-        font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
-      }
-      .mon-btn.active[data-val="Monetized"] {
-        background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.55); color: #10b981;
-      }
-      .mon-btn.active[data-val="Not Monetized"] {
-        background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: #fda4af;
-      }
-      .save-btn {
-        width: 100%; margin-top: 4px; padding: 10px; border-radius: 9999px; border: none;
-        background: linear-gradient(135deg, #fff04d 0%, #ffe600 55%, #e0ca00 100%);
-        color: #000; font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit;
-      }
-      .save-btn:disabled { opacity: 0.6; cursor: wait; }
-      .dup-warn {
-        padding: 5px 8px; border-radius: 7px; background: rgba(244,63,94,0.15);
-        border: 1px solid rgba(244,63,94,0.4); color: #fda4af; font-size: 11px; font-weight: 600;
-      }
-      .msg {
-        margin-top: 8px; padding: 7px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600; text-align: center;
-      }
-      .msg.ok { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #34d399; }
-      .msg.err { background: rgba(244,63,94,0.15); border: 1px solid rgba(244,63,94,0.4); color: #fda4af; }
     </style>
 
-    <button id="fab" class="fab" title="Save this channel to Niches Vault">
+    <button id="fabFallback" class="fab-fallback hidden" title="Save to Niches Vault">
       <span>✦</span><span>Add to Vault</span>
     </button>
 
-    <div id="panel" class="panel hidden">
-      <div class="head">
-        <div class="title"><span class="spark">✦</span><span>Niches Vault</span></div>
-        <button id="closeBtn" class="close-btn">&times;</button>
+    <div id="backdrop" class="backdrop hidden">
+      <div class="panel">
+        <div class="head">
+          <div class="title"><span class="spark">✦</span><span>Niches Vault — Quick Add</span></div>
+          <button id="closeBtn" class="close-btn">&times;</button>
+        </div>
+        <form id="form">
+          <div class="field">
+            <label>CHANNEL / VIDEO LINK</label>
+            <input type="url" id="urlInput" required />
+            <div id="dupWarn" class="dup-warn hidden"></div>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label>CATEGORY</label>
+              <button type="button" id="toggleCat" class="link-btn">+ New Category</button>
+            </div>
+            <select id="catSelect"></select>
+            <input type="text" id="newCatInput" class="hidden" placeholder="Type new category name..." />
+          </div>
+          <div class="field">
+            <label>MONETIZATION</label>
+            <div class="mon-group">
+              <button type="button" class="mon-btn active" data-val="Monetized">$ Monetized</button>
+              <button type="button" class="mon-btn" data-val="Not Monetized">Not Monetized</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>NOTES (OPTIONAL)</label>
+            <input type="text" id="notesInput" placeholder="Quick note..." />
+          </div>
+          <button type="submit" id="saveBtn" class="save-btn">✦ Auto-Fetch &amp; Save (Enter)</button>
+          <div id="msgBox" class="msg hidden"></div>
+        </form>
       </div>
-      <form id="form">
-        <div class="field">
-          <label>CHANNEL / VIDEO LINK</label>
-          <input type="url" id="urlInput" required />
-          <div id="dupWarn" class="dup-warn hidden"></div>
-        </div>
-        <div class="field">
-          <div class="label-row">
-            <label>CATEGORY</label>
-            <button type="button" id="toggleCat" class="link-btn">+ New Category</button>
-          </div>
-          <select id="catSelect"></select>
-          <input type="text" id="newCatInput" class="hidden" placeholder="Type new category name..." />
-        </div>
-        <div class="field">
-          <label>MONETIZATION</label>
-          <div class="mon-group">
-            <button type="button" class="mon-btn active" data-val="Monetized">$ Monetized</button>
-            <button type="button" class="mon-btn" data-val="Not Monetized">Not Monetized</button>
-          </div>
-        </div>
-        <div class="field">
-          <label>NOTES (OPTIONAL)</label>
-          <input type="text" id="notesInput" placeholder="Quick note..." />
-        </div>
-        <button type="submit" id="saveBtn" class="save-btn">✦ Auto-Fetch &amp; Save (Enter)</button>
-        <div id="msgBox" class="msg hidden"></div>
-      </form>
     </div>
   `;
 
-  const fab = shadow.getElementById('fab');
-  const panel = shadow.getElementById('panel');
+  const backdrop = shadow.getElementById('backdrop');
+  const fabFallback = shadow.getElementById('fabFallback');
   const form = shadow.getElementById('form');
   const urlInput = shadow.getElementById('urlInput');
   const catSelect = shadow.getElementById('catSelect');
@@ -202,7 +226,7 @@
   }
 
   async function openPanel() {
-    panel.classList.remove('hidden');
+    backdrop.classList.remove('hidden');
     msgBox.classList.add('hidden');
     saveBtn.disabled = false;
     saveBtn.textContent = '✦ Auto-Fetch & Save (Enter)';
@@ -234,12 +258,59 @@
     checkDup();
   }
 
-  fab.addEventListener('click', () => {
-    if (panel.classList.contains('hidden')) openPanel();
-    else panel.classList.add('hidden');
-  });
+  // Inject inline button inside YouTube Channel Header (yt-flexible-actions-view-model)
+  function ensureHeaderButton() {
+    const actionsHost = document.querySelector('yt-flexible-actions-view-model.ytPageHeaderViewModelFlexibleActions');
+    if (actionsHost) {
+      fabFallback.classList.add('hidden');
+      if (!actionsHost.querySelector('#niches-vault-inline-btn')) {
+        const wrap = document.createElement('div');
+        wrap.className = 'ytFlexibleActionsViewModelAction';
+        wrap.id = 'niches-vault-inline-wrap';
 
-  shadow.getElementById('closeBtn').addEventListener('click', () => panel.classList.add('hidden'));
+        const btn = document.createElement('button');
+        btn.id = 'niches-vault-inline-btn';
+        btn.type = 'button';
+        btn.innerHTML = '<span style="font-size:13px;">✦</span><span>Add to Vault</span>';
+        btn.style.cssText = [
+          'display:inline-flex',
+          'align-items:center',
+          'justify-content:center',
+          'gap:6px',
+          'height:36px',
+          'padding:0 16px',
+          'border-radius:9999px',
+          'border:none',
+          'background:linear-gradient(135deg,#fff04d 0%,#ffe600 55%,#e0ca00 100%)',
+          'color:#000000',
+          'font-family:inherit',
+          'font-size:13px',
+          'font-weight:800',
+          'white-space:nowrap',
+          'cursor:pointer',
+          'box-shadow:0 4px 16px rgba(255,230,0,0.32)',
+          'transition:transform 0.15s ease, filter 0.15s ease'
+        ].join(';');
+        btn.addEventListener('mouseenter', () => { btn.style.filter = 'brightness(1.06)'; });
+        btn.addEventListener('mouseleave', () => { btn.style.filter = ''; });
+        btn.addEventListener('click', openPanel);
+
+        wrap.appendChild(btn);
+        actionsHost.appendChild(wrap);
+      }
+    } else {
+      fabFallback.classList.remove('hidden');
+    }
+  }
+
+  ensureHeaderButton();
+  const observer = new MutationObserver(ensureHeaderButton);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('yt-navigate-finish', () => setTimeout(ensureHeaderButton, 300));
+
+  fabFallback.addEventListener('click', openPanel);
+  shadow.getElementById('closeBtn').addEventListener('click', () => backdrop.classList.add('hidden'));
+  backdrop.addEventListener('click', e => { if (e.target === backdrop) backdrop.classList.add('hidden'); });
   urlInput.addEventListener('input', checkDup);
 
   toggleCat.addEventListener('click', () => {
@@ -335,7 +406,7 @@
 
       showMsg(`Saved "${stats.title || 'Channel'}" (${selectedMon})!`);
       saveBtn.textContent = '✓ Saved!';
-      setTimeout(() => panel.classList.add('hidden'), 1100);
+      setTimeout(() => backdrop.classList.add('hidden'), 1000);
     } catch (err) {
       showMsg(err.message, false);
       saveBtn.disabled = false;
