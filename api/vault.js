@@ -1,6 +1,11 @@
 // Optional Vercel Serverless Cloud Sync via Supabase Environment Variables
 // If SUPABASE_URL and SUPABASE_ANON_KEY are configured in Vercel, /api/vault syncs automatically.
 module.exports = async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(200).end();
+
   const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const supabaseKey = process.env.SUPABASE_ANON_KEY || '';
 

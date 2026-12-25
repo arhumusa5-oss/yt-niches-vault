@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Niches Vault — Quick Add</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="head">
+      <div class="brand">
+        <span class="spark">✦</span>
+        <span class="brand-name">Niches Vault</span>
+      </div>
+      <a href="https://yt-niches-vault.vercel.app/" target="_blank" class="open-vault-link">Open Vault ↗</a>
+    </header>
+
+    <form id="quickForm">
+      <div class="field">
+        <label>YOUTUBE LINK</label>
+        <input type="url" id="ytUrl" placeholder="https://www.youtube.com/@..." required />
+        <div id="dupWarn" class="dup-warn hidden"></div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="catSelect">CATEGORY</label>
+          <button type="button" id="btnToggleNewCat" class="link-btn">+ New Category</button>
+        </div>
+        <select id="catSelect"></select>
+        <input type="text" id="newCatInput" class="hidden" placeholder="Type new category name..." />
+      </div>
+
+      <div class="field">
+        <label>MONETIZATION</label>
+        <div class="mon-toggle-group">
+          <button type="button" class="mon-opt active" data-val="Monetized">$ Monetized</button>
+          <button type="button" class="mon-opt" data-val="Not Monetized">Not Monetized</button>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="langSelect">LANGUAGE</label>
+          <select id="langSelect">
+            <option value="Eng" selected>Eng</option>
+            <option value="Eng to Spanish">Eng to Spanish</option>
+            <option value="Spanish">Spanish</option>
+            <option value="Urdu / Hindi">Urdu / Hindi</option>
+            <option value="Arabic">Arabic</option>
+            <option value="Portuguese">Portuguese</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="notesInput">NOTES (OPTIONAL)</label>
+          <input type="text" id="notesInput" placeholder="Quick note..." />
+        </div>
+      </div>
+
+      <button type="submit" id="btnSave" class="btn-save">
+        <span id="saveText">✦ Auto-Fetch &amp; Save (Enter)</span>
+      </button>
+
+      <div id="statusMsg" class="status-msg hidden"></div>
+    </form>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
